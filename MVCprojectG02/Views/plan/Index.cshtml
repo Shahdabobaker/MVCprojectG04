@@ -1,0 +1,30 @@
+﻿@model List<Plan>
+
+@{
+    ViewData["Title"] = "Plans";
+}
+
+<h1 class="mb-4">Our Plans</h1>
+
+@if (Model.Any())
+{
+    <div class="row">
+        @foreach (var plan in Model)
+        {
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">@plan.Name</h5>
+                        <p class="card-text">@plan.Description</p>
+                        <p>Duration: @plan.DurationDays days</p>
+                        <h4>@plan.Price EGP</h4>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <p>No plans yet</p>
+}
