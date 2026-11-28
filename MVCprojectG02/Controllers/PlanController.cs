@@ -1,21 +1,20 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using MVCprojectG02.Contexts;
+using MVCprojectG02.Repositories;
 
 namespace MVCprojectG02.Controllers;
 
 public class PlanController : Controller
 {
-    private readonly GymDbContext _context;
+    private readonly IPlanRepository _planRepository;
 
-    public PlanController(GymDbContext context)
+    public PlanController(IPlanRepository planRepository)
     {
-        _context = context;
+        _planRepository = planRepository;
     }
 
     public IActionResult Index()
     {
-        var plans = _context.Plans.AsNoTracking().ToList();
+        var plans = _planRepository.GetAll();
         return View(plans);
     }
 }
