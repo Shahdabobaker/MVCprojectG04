@@ -24,4 +24,8 @@ public class PlanRepository : IPlanRepository
         _dbContext.Plans.Update(plan);
         return _dbContext.SaveChanges();
     }
+    public bool HasActiveMemberships(int planId)
+    {
+        return _dbContext.Memberships.Any(m => m.PlanId == planId && m.EndDate > DateTime.Now);
+    }
 }
