@@ -1,75 +1,79 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using MVCprojectG02.Repositories;
+using MVCprojectG02.Services;
 using MVCprojectG02.ViewModels;
 
 namespace MVCprojectG02.Controllers;
 
 public class PlanController : Controller
 {
-    private readonly IPlanRepository _planRepository;
-    public PlanController(IPlanRepository planRepository)
+    private readonly IPlanService _planService;
+    public PlanController(IPlanService planService)
     {
-        _planRepository = planRepository;
+        _planService = planService;
     }
     public IActionResult Index()
     {
-        var plans = _planRepository.GetAll();
+        var plans = _planService.GetAllPlans();
         return View(plans);
     }
     public IActionResult Edit(int id)
     {
-        if (id <= 0)
+        var model = _planService.GetPlanToUpdate(id);
+        if (model is null)
             return NotFound();
 
-        var plan = _planRepository.GetById(id);
-
-        if (plan is null)
-            return NotFound();
-        if (_planRepository.HasActiveMemberships(id))
+        if (_planService.HasActiveMemberships(id))
         {
-            TempData["ErrorMessage"] = $"'{plan.Name}' has active memberships, so it can't be edited until they end.";
+            TempData["ErrorMessage"] = $"'{model.PlanName}' has active memberships, so it can't be edited until they end.";
             return RedirectToAction(nameof(Index));
         }
-        var model = new UpdatePlanViewModel
-        {
-            PlanName = plan.Name,
-            Description = plan.Description,
-            DurationDays = plan.DurationDays,
-            Price = plan.Price
-        };
 
-        ViewBag.MaxDays = 365;   
-        return View(model);     
+        ViewBag.MaxDays = 365;
+        return View(model);
     }
-    [HttpPost]                   
-    [ValidateAntiForgeryToken]    
-    public IActionResult Edit([FromRoute] int id, UpdatePlanViewModel model)   
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Edit([FromRoute] int id, UpdatePlanViewModel model)
     {
-        if (id <= 0)
+        var current = _planService.GetPlanToUpdate(id);
+        if (current is null)
             return NotFound();
 
-        var plan = _planRepository.GetById(id);
-        if (plan is null)
-            return NotFound();
-
-        if (_planRepository.HasActiveMemberships(id))
+        if (_planService.HasActiveMemberships(id))
         {
-            TempData["ErrorMessage"] = $"'{plan.Name}' has active memberships, so it can't be edited until they end.";
+            TempData["ErrorMessage"] = $"'{current.PlanName}' has active memberships, so it can't be edited until they end.";
             return RedirectToAction(nameof(Index));
         }
+        if (model.DurationDays > 0)
+        {
+            decimal pricePerDay = model.Price / model.DurationDays;
+            if (pricePerDay > 100)
+            {
+                ModelState.AddModelError(nameof(model.Price),
+                    $"One day costs {pricePerDay:0.00} EGP, it can't be more than 100 EGP per day.");
+            }
+        }
+        if (model.Description?.Trim() == current.Description &&
+            model.DurationDays == current.DurationDays &&
+            model.Price == current.Price)
+        {
+            ModelState.AddModelError(string.Empty, "No changes were made. Change at least one field before saving.");
+        }
+
         if (!ModelState.IsValid)
         {
-            model.PlanName = plan.Name;   
-            ViewBag.MaxDays = 365;        
+            model.PlanName = current.PlanName;  
+            ViewBag.MaxDays = 365;
             return View(model);
         }
-        plan.Description = model.Description;
-        plan.DurationDays = model.DurationDays;
-        plan.Price = model.Price;
-        plan.UpdatedAt = DateTime.Now;
 
-        _planRepository.Update(plan);
-        TempData["SuccessMessage"] = $"Plan '{plan.Name}' was updated successfully.";
+        bool updated = _planService.UpdatePlan(id, model);
+        if (!updated)
+        {
+            TempData["ErrorMessage"] = $"'{current.PlanName}' could not be updated.";
+            return RedirectToAction(nameof(Index));
+        }
+        TempData["SuccessMessage"] = $"Plan '{current.PlanName}' was updated successfully.";
         return RedirectToAction(nameof(Index));
     }
 }
