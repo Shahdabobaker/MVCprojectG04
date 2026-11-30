@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using MVCprojectG02.Services;
+using MVCprojectG02.ViewModels;
 
 namespace MVCprojectG02.Controllers;
 
@@ -29,5 +30,99 @@ public class MemberController : Controller
         }
 
         return View(member);
+    }
+
+    [HttpGet]
+    public IActionResult Create()
+    {
+        return View(new CreateMemberViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Create(CreateMemberViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var created = _memberService.CreateMember(model, out var error);
+
+        if (!created)
+        {
+            ModelState.AddModelError(string.Empty, error ?? "Failed to create the member.");
+            return View(model);
+        }
+
+        TempData["SuccessMessage"] = "Member created successfully.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public IActionResult Edit(int id)
+    {
+        var member = _memberService.GetMemberForEdit(id);
+
+        if (member is null)
+        {
+            TempData["ErrorMessage"] = "Member was not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(member);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Edit(int id, EditMemberViewModel model)
+    {
+        model.Id = id;
+
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var result = _memberService.UpdateMember(id, model, out var error);
+
+        if (result is null)
+        {
+            TempData["ErrorMessage"] = "Member was not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (result == false)
+        {
+            ModelState.AddModelError(string.Empty, error ?? "Failed to update the member.");
+            return View(model);
+        }
+
+        TempData["SuccessMessage"] = "Member updated successfully.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public IActionResult Delete(int id)
+    {
+        var member = _memberService.GetMemberDetails(id);
+
+        if (member is null)
+        {
+            TempData["ErrorMessage"] = "Member was not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(member);
+    }
+
+    [HttpPost, ActionName("Delete")]
+    [ValidateAntiForgeryToken]
+    public IActionResult DeleteConfirmed(int id)
+    {
+        var deleted = _memberService.DeleteMember(id, out var error);
+
+        if (deleted)
+            TempData["SuccessMessage"] = "Member deleted successfully.";
+        else
+            TempData["ErrorMessage"] = error ?? "Failed to delete the member.";
+
+        return RedirectToAction(nameof(Index));
     }
 }

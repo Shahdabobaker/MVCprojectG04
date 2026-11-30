@@ -29,4 +29,51 @@ public class MemberRepository : IMemberRepository
                          .ThenInclude(ms => ms.Plan)
                          .FirstOrDefault(m => m.Id == id);
     }
+
+    public Member? GetById(int id)
+    {
+        return _dbContext.Members.FirstOrDefault(m => m.Id == id);
+    }
+
+    public bool EmailExists(string email, int? excludeId = null)
+    {
+        return _dbContext.Members.Any(m => m.Email == email && m.Id != excludeId);
+    }
+
+    public bool PhoneExists(string phone, int? excludeId = null)
+    {
+        return _dbContext.Members.Any(m => m.Phone == phone && m.Id != excludeId);
+    }
+
+    public bool HasActiveMembership(int memberId)
+    {
+        return _dbContext.Members
+                         .Where(m => m.Id == memberId)
+                         .SelectMany(m => m.Memberships)
+                         .Any(ms => ms.EndDate > DateTime.Now);
+    }
+
+    public bool Add(Member member)
+    {
+        _dbContext.Members.Add(member);
+        return _dbContext.SaveChanges() > 0;
+    }
+
+    public bool Update(Member member)
+    {
+        return _dbContext.SaveChanges() > 0;
+    }
+
+    public bool Delete(int id)
+    {
+        var member = _dbContext.Members
+                               .Include(m => m.Memberships)
+                               .FirstOrDefault(m => m.Id == id);
+        if (member is null)
+            return false;
+
+        _dbContext.Memberships.RemoveRange(member.Memberships);
+        _dbContext.Members.Remove(member);
+        return _dbContext.SaveChanges() > 0;
+    }
 }

@@ -1,5 +1,7 @@
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using MVCprojectG02.Contexts;
+using MVCprojectG02.Mapping;
 using MVCprojectG02.Repositories;
 using MVCprojectG02.Services;
 
@@ -14,6 +16,11 @@ builder.Services.AddScoped<IPlanRepository, PlanRepository>();
 builder.Services.AddScoped<IPlanService, PlanService>();
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
 builder.Services.AddScoped<IMemberService, MemberService>();
+builder.Services.AddSingleton<IMapper>(sp =>
+{
+    var config = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>());
+    return config.CreateMapper();
+});
 
 var app = builder.Build();
 

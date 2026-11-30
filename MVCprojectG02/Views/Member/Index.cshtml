@@ -1,23 +1,19 @@
-﻿@using MVCprojectG02.ViewModels
-@model IEnumerable<MemberViewModel>
+﻿@model IEnumerable<MemberViewModel>
+@using MVCprojectG02.ViewModels
 
 @{
     ViewData["Title"] = "Members";
 }
 
-<div class="d-flex justify-content-between align-items-end mb-3">
-    <div>
-        <h1 class="mb-0">Members</h1>
-        <p class="text-muted mb-0">Everyone registered at the gym. Open a member to see their current plan.</p>
-    </div>
-    <span class="text-muted">@Model.Count() members</span>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Members</h1>
+    <a asp-action="Create" class="btn btn-primary">Add Member</a>
 </div>
 
 @if (TempData["SuccessMessage"] is string successMessage)
 {
     <div class="alert alert-success">@successMessage</div>
 }
-
 @if (TempData["ErrorMessage"] is string errorMessage)
 {
     <div class="alert alert-danger">@errorMessage</div>
@@ -25,41 +21,33 @@
 
 @if (Model.Any())
 {
-    <div class="card shadow-sm">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Gender</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var member in Model)
+            {
                 <tr>
-                    <th>Member</th>
-                    <th>Phone</th>
-                    <th>Gender</th>
-                    <th></th>
+                    <td>@member.Name</td>
+                    <td>@member.Email</td>
+                    <td>@member.Phone</td>
+                    <td>@member.Gender</td>
+                    <td class="text-end">
+                        <a asp-action="Details" asp-route-id="@member.Id" class="btn btn-sm btn-outline-primary">Details</a>
+                        <a asp-action="Edit" asp-route-id="@member.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@member.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
                 </tr>
-            </thead>
-            <tbody>
-                @foreach (var member in Model)
-                {
-                    <tr>
-                        <td>
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-                                    @member.Name.Substring(0, 1).ToUpper()
-                                </div>
-                                <div>
-                                    <div class="fw-semibold">@member.Name</div>
-                                    <div class="text-muted small">@member.Email</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td>@member.Phone</td>
-                        <td>@member.Gender</td>
-                        <td class="text-end">
-                            <a asp-action="Details" asp-route-id="@member.Id" class="btn btn-outline-primary btn-sm">Details</a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+            }
+        </tbody>
+    </table>
 }
 else
 {

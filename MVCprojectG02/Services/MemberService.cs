@@ -1,4 +1,6 @@
-﻿using MVCprojectG02.Repositories;
+﻿using AutoMapper;
+using MVCprojectG02.Entities;
+using MVCprojectG02.Repositories;
 using MVCprojectG02.ViewModels;
 
 namespace MVCprojectG02.Services;
@@ -6,24 +8,18 @@ namespace MVCprojectG02.Services;
 public class MemberService : IMemberService
 {
     private readonly IMemberRepository _memberRepository;
+    private readonly IMapper _mapper;
 
-    public MemberService(IMemberRepository memberRepository)
+    public MemberService(IMemberRepository memberRepository, IMapper mapper)
     {
         _memberRepository = memberRepository;
+        _mapper = mapper;
     }
 
     public IEnumerable<MemberViewModel> GetAllMembers()
     {
         var members = _memberRepository.GetAll();
-
-        return members.Select(m => new MemberViewModel
-        {
-            Id = m.Id,
-            Name = m.Name,
-            Email = m.Email,
-            Phone = m.Phone,
-            Gender = m.Gender.ToString()
-        }).ToList();
+        return _mapper.Map<IEnumerable<MemberViewModel>>(members);
     }
 
     public MemberDetailsViewModel? GetMemberDetails(int id)
@@ -35,23 +31,86 @@ public class MemberService : IMemberService
         if (member is null)
             return null;
 
-        var membership = member.Memberships
-                               .OrderByDescending(ms => ms.StartDate)
-                               .FirstOrDefault();
+        return _mapper.Map<MemberDetailsViewModel>(member);
+    }
 
-        return new MemberDetailsViewModel
+    public bool CreateMember(CreateMemberViewModel model, out string? error)
+    {
+        error = null;
+
+        if (_memberRepository.EmailExists(model.Email))
         {
-            Id = member.Id,
-            Name = member.Name,
-            Email = member.Email,
-            Phone = member.Phone,
-            Gender = member.Gender.ToString(),
-            DateOfBirth = member.DateOfBirth.ToShortDateString(),
-            Address = $"{member.Address.BuildingNumber} - {member.Address.Street} - {member.Address.City}",
-            PlanName = membership?.Plan.Name,
-            MembershipStartDate = membership?.StartDate.ToShortDateString(),
-            MembershipEndDate = membership?.EndDate.ToShortDateString(),
-            MembershipStatus = membership?.Status
-        };
+            error = "This email is already used by another member.";
+            return false;
+        }
+
+        if (_memberRepository.PhoneExists(model.Phone))
+        {
+            error = "This phone is already used by another member.";
+            return false;
+        }
+
+        var member = _mapper.Map<Member>(model);
+        member.CreatedAt = DateTime.Now;
+
+        return _memberRepository.Add(member);
+    }
+
+    public EditMemberViewModel? GetMemberForEdit(int id)
+    {
+        if (id <= 0)
+            return null;
+
+        var member = _memberRepository.GetById(id);
+        if (member is null)
+            return null;
+
+        return _mapper.Map<EditMemberViewModel>(member);
+    }
+
+    public bool? UpdateMember(int id, EditMemberViewModel model, out string? error)
+    {
+        error = null;
+
+        var member = _memberRepository.GetById(id);
+        if (member is null)
+            return null;
+
+        if (_memberRepository.EmailExists(model.Email, id))
+        {
+            error = "This email is already used by another member.";
+            return false;
+        }
+
+        if (_memberRepository.PhoneExists(model.Phone, id))
+        {
+            error = "This phone is already used by another member.";
+            return false;
+        }
+
+        _mapper.Map(model, member);
+        member.UpdatedAt = DateTime.Now;
+
+        return _memberRepository.Update(member);
+    }
+
+    public bool DeleteMember(int id, out string? error)
+    {
+        error = null;
+
+        var member = _memberRepository.GetById(id);
+        if (member is null)
+        {
+            error = "Member was not found.";
+            return false;
+        }
+
+        if (_memberRepository.HasActiveMembership(id))
+        {
+            error = "Can't delete a member with an active membership.";
+            return false;
+        }
+
+        return _memberRepository.Delete(id);
     }
 }
