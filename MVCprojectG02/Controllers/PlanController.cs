@@ -76,4 +76,16 @@ public class PlanController : Controller
         TempData["SuccessMessage"] = $"Plan '{current.PlanName}' was updated successfully.";
         return RedirectToAction(nameof(Index));
     }
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult ToggleStatus([FromRoute] int id)
+    {
+        bool toggled = _planService.ToggleStatus(id);
+
+        if (toggled)
+            TempData["SuccessMessage"] = "The plan status was changed successfully.";
+        else
+            TempData["ErrorMessage"] = "The plan status could not be changed. The plan may not exist, or it has active memberships.";
+        return RedirectToAction(nameof(Index));
+    }
 }
