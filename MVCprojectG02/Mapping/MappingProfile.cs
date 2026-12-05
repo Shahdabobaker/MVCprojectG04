@@ -8,7 +8,6 @@ public class MappingProfile : Profile
 {
     public MappingProfile()
     {
-
         CreateMap<Member, MemberViewModel>()
             .ForMember(d => d.Gender, o => o.MapFrom((s, d) => s.Gender.ToString()));
 

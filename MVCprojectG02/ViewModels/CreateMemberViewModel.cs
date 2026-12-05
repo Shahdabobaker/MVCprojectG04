@@ -1,16 +1,19 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using MVCprojectG02.Entities;
 using MVCprojectG02.Entities.Enum;
+using System.ComponentModel.DataAnnotations;
 
 namespace MVCprojectG02.ViewModels;
 
 public class CreateMemberViewModel
 {
     [Required(ErrorMessage = "Name is required")]
-    [StringLength(50, MinimumLength = 2, ErrorMessage = "Name must be 2 - 50 characters")]
+    [StringLength(50, MinimumLength = 2, ErrorMessage = "Name must be between 2 and 50 characters")]
+    [Display(Name = "Full name")]
     public string Name { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Email is required")]
-    [EmailAddress(ErrorMessage = "Invalid email format")]
+    [EmailAddress(ErrorMessage = "Email format is not valid")]
+    [StringLength(100, ErrorMessage = "Email can't be longer than 100 characters")]
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Phone is required")]
@@ -19,19 +22,24 @@ public class CreateMemberViewModel
 
     [Required(ErrorMessage = "Date of birth is required")]
     [DataType(DataType.Date)]
-    [Display(Name = "Date of Birth")]
-    public DateTime DateOfBirth { get; set; }
+    [DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}", ApplyFormatInEditMode = true)]
+    [Display(Name = "Date of birth")]
+    public DateTime? DateOfBirth { get; set; }
 
     [Required(ErrorMessage = "Gender is required")]
-    public Gender Gender { get; set; }
+    public Gender? Gender { get; set; }
 
     [Range(1, 9999, ErrorMessage = "Building number must be between 1 and 9999")]
-    [Display(Name = "Building Number")]
+    [Display(Name = "Building No.")]
     public int BuildingNumber { get; set; }
 
     [Required(ErrorMessage = "Street is required")]
+    [StringLength(30, ErrorMessage = "Street can't be longer than 30 characters")]
+    [RegularExpression(@"^[a-zA-Z0-9 ]+$", ErrorMessage = "Letters, numbers and spaces only")]
     public string Street { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "City is required")]
+    [StringLength(30, ErrorMessage = "City can't be longer than 30 characters")]
+    [RegularExpression(@"^[a-zA-Z0-9 ]+$", ErrorMessage = "Letters, numbers and spaces only")]
     public string City { get; set; } = string.Empty;
 }
